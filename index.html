@@ -1,67 +1,106 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PicoNotes</title>
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-</head>
-<body>
-
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
     <div class="app-container">
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <h2>My Notes</h2>
-                <button id="new-note-btn" class="icon-btn" title="New Note">+</button>
-            </div>
-            <div id="notes-list">
-                </div>
-            <div class="sidebar-footer">
-                <button onclick="downloadNote()" class="text-btn">Save to Disk</button>
-                <input type="file" id="file-input" hidden onchange="uploadNote(this)">
-                <button onclick="document.getElementById('file-input').click()" class="text-btn">Open File</button>
-            </div>
-        </aside>
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>My Notes</h2>
+          <button id="new-note-btn" class="icon-btn" title="New Note">+</button>
+        </div>
+        <div id="notes-list"></div>
+        <div class="sidebar-footer">
+          <button onclick="downloadNote()" class="text-btn">
+            Save to Disk
+          </button>
+          <input
+            type="file"
+            id="file-input"
+            hidden
+            onchange="uploadNote(this)"
+          />
+          <button
+            onclick="document.getElementById('file-input').click()"
+            class="text-btn"
+          >
+            Open File
+          </button>
+        </div>
+      </aside>
 
-        <main class="main-content">
-            <div class="toolbar">
-                <button onclick="format('bold')" class="tool-btn" title="Bold"><b>B</b></button>
-                <button onclick="format('italic')" class="tool-btn" title="Italic"><i>I</i></button>
-                <button onclick="format('underline')" class="tool-btn" title="Underline"><u>U</u></button>
-                
-                <div class="divider"></div>
+      <main class="main-content">
+        <div class="title-bar">
+          <input
+            type="text"
+            id="note-title"
+            placeholder="Untitled Note"
+            maxlength="50"
+          />
+        </div>
 
-                <select onchange="format('fontSize', this.value)" class="tool-select">
-                    <option value="3">Normal</option>
-                    <option value="1">Small</option>
-                    <option value="5">Large</option>
-                    <option value="7">Huge</option>
-                </select>
+        <div class="toolbar">
+          <button onclick="format('bold')" class="tool-btn" title="Bold">
+            <b>B</b>
+          </button>
+          <button onclick="format('italic')" class="tool-btn" title="Italic">
+            <i>I</i>
+          </button>
+          <button
+            onclick="format('underline')"
+            class="tool-btn"
+            title="Underline"
+          >
+            <u>U</u>
+          </button>
 
-                <select onchange="format('fontName', this.value)" class="tool-select">
-                    <option value="Arial">Arial</option>
-                    <option value="Courier New">Courier</option>
-                    <option value="Georgia">Georgia</option>
-                    <option value="Times New Roman">Times</option>
-                    <option value="Verdana">Verdana</option>
-                </select>
+          <div class="divider"></div>
 
-                <div class="divider"></div>
+          <select onchange="format('fontSize', this.value)" class="tool-select">
+            <option value="3">Normal</option>
+            <option value="1">Small</option>
+            <option value="5">Large</option>
+            <option value="7">Huge</option>
+          </select>
 
-                <button onclick="format('justifyLeft')" class="tool-btn"><span class="material-icons">format_align_left</span></button>
-                <button onclick="format('justifyCenter')" class="tool-btn"><span class="material-icons">format_align_center</span></button>
-                
-            </div>
+          <select onchange="format('fontName', this.value)" class="tool-select">
+            <option value="Arial">Arial</option>
+            <option value="Courier New">Courier</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times</option>
+          </select>
 
-            <div id="editor" class="paper" contenteditable="true" spellcheck="false">
-                Start typing your note here...
-            </div>
-        </main>
+          <div class="divider"></div>
+
+          <button onclick="format('justifyLeft')" class="tool-btn">
+            <span class="material-icons">format_align_left</span>
+          </button>
+          <button onclick="format('justifyCenter')" class="tool-btn">
+            <span class="material-icons">format_align_center</span>
+          </button>
+        </div>
+
+        <div
+          id="editor"
+          class="paper"
+          contenteditable="true"
+          spellcheck="false"
+        >
+          Start typing your note here...
+        </div>
+      </main>
     </div>
 
     <script src="app.js"></script>
-</body>
+  </body>
 </html>

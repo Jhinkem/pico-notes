@@ -1,125 +1,165 @@
-// 1. Text Formatting Logic
+// 1. Text Formatting
 function format(command, value = null) {
-    document.execCommand(command, false, value);
-    document.getElementById('editor').focus(); // Keep focus on paper
+  document.execCommand(command, false, value);
+  document.getElementById("editor").focus();
 }
 
-// 2. Data Management (Auto-Save)
-const editor = document.getElementById('editor');
-const notesList = document.getElementById('notes-list');
+// 2. Data Variables
+const editor = document.getElementById("editor");
+const titleInput = document.getElementById("note-title");
+const notesList = document.getElementById("notes-list");
 
-// Load saved notes from LocalStorage
-let savedNotes = JSON.parse(localStorage.getItem('picoNotesData')) || [];
+// Load Data
+let savedNotes = JSON.parse(localStorage.getItem("picoNotesData")) || [];
 let currentNoteId = null;
 
-// Render Sidebar List
+// 3. Render List (Now with RED X)
 function renderNotesList() {
-    notesList.innerHTML = '';
-    savedNotes.forEach(note => {
-        const div = document.createElement('div');
-        div.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
-        
-        // Use first line as title, or "Untitled"
-        const title = note.content.replace(/<[^>]*>/g, '').split('\n')[0].substring(0, 20) || "Untitled Note";
-        
-        div.innerText = title;
-        div.onclick = () => loadNote(note.id);
-        
-        // Double click to delete
-        div.addEventListener('dblclick', () => deleteNote(note.id));
-        
-        notesList.appendChild(div);
-    });
+  notesList.innerHTML = "";
+  savedNotes.forEach((note) => {
+    const div = document.createElement("div");
+    div.className = `note-item ${note.id === currentNoteId ? "active" : ""}`;
+
+    // We insert HTML for Title AND Button
+    div.innerHTML = `
+            <span>${note.title || "Untitled Note"}</span>
+            <button class="delete-btn" onclick="deleteNote(${
+              note.id
+            }, event)">✕</button>
+        `;
+
+    // Click to Load
+    div.onclick = () => loadNote(note.id);
+
+    notesList.appendChild(div);
+  });
 }
 
-// Load a specific note
 function loadNote(id) {
-    const note = savedNotes.find(n => n.id === id);
-    if (note) {
-        currentNoteId = note.id;
-        editor.innerHTML = note.content;
-        renderNotesList();
-    }
+  const note = savedNotes.find((n) => n.id === id);
+  if (note) {
+    currentNoteId = note.id;
+    editor.innerHTML = note.content;
+    titleInput.value = note.title || "";
+    renderNotesList();
+  }
 }
 
-// Create New Note
-document.getElementById('new-note-btn').addEventListener('click', () => {
-    saveCurrentNote(); // Save old one before switching
-    currentNoteId = Date.now();
-    editor.innerHTML = ''; // Blank page
-    savedNotes.push({ id: currentNoteId, content: '' });
-    renderNotesList();
-    editor.focus();
+document.getElementById("new-note-btn").addEventListener("click", () => {
+  if (currentNoteId) saveCurrentNote();
+  currentNoteId = Date.now();
+  editor.innerHTML = "";
+  titleInput.value = "";
+  titleInput.focus();
+  savedNotes.push({ id: currentNoteId, title: "New Note", content: "" });
+  renderNotesList();
 });
 
-// Auto-Save on Typing
-editor.addEventListener('input', () => {
-    saveCurrentNote();
-});
+editor.addEventListener("input", () => saveCurrentNote());
+titleInput.addEventListener("input", () => saveCurrentNote());
 
 function saveCurrentNote() {
-    if (!currentNoteId) return;
-    
-    const index = savedNotes.findIndex(n => n.id === currentNoteId);
-    if (index !== -1) {
-        savedNotes[index].content = editor.innerHTML;
-        localStorage.setItem('picoNotesData', JSON.stringify(savedNotes));
-        
-        // Update title in sidebar dynamically
-        renderNotesList(); 
-    }
+  if (!currentNoteId) return;
+  const index = savedNotes.findIndex((n) => n.id === currentNoteId);
+  if (index !== -1) {
+    savedNotes[index].content = editor.innerHTML;
+    savedNotes[index].title = titleInput.value;
+    localStorage.setItem("picoNotesData", JSON.stringify(savedNotes));
+    renderNotesList();
+  }
 }
 
-// Delete Note
-function deleteNote(id) {
-    if(confirm("Delete this note?")) {
-        savedNotes = savedNotes.filter(n => n.id !== id);
-        localStorage.setItem('picoNotesData', JSON.stringify(savedNotes));
-        editor.innerHTML = '';
-        currentNoteId = null;
-        renderNotesList();
+// 4. Delete Logic (Gentle Reminder)
+window.deleteNote = function (id, event) {
+  // STOP the click from opening the note behind the button
+  event.stopPropagation();
+
+  // Option 2 Message
+  const message =
+    "Are you done with this note? \n\nMake sure you have exported it (Save to Disk) before removing it, or you won't be able to get it back.";
+
+  if (confirm(message)) {
+    savedNotes = savedNotes.filter((n) => n.id !== id);
+    localStorage.setItem("picoNotesData", JSON.stringify(savedNotes));
+
+    // If we deleted the active note, clear screen
+    if (id === currentNoteId) {
+      editor.innerHTML = "";
+      titleInput.value = "";
+      currentNoteId = null;
     }
-}
+    renderNotesList();
+  }
+};
 
-// 3. File System (Save/Open from Disk)
+// --- FILE SYSTEM V3 (The "Save As" Update) ---
 
-// Save to .html file
-function downloadNote() {
-    const content = editor.innerHTML;
-    const blob = new Blob([content], { type: 'text/html' });
+async function downloadNote() {
+  const content = editor.innerHTML;
+  const title = titleInput.value || "Untitled";
+
+  const fileData = JSON.stringify({ title: title, content: content });
+
+  // Feature Check: Does browser support "Save As"?
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: `${title}.pico`,
+        types: [
+          {
+            description: "PicoNotes File",
+            accept: { "application/json": [".pico"] },
+          },
+        ],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(fileData);
+      await writable.close();
+    } catch (err) {
+      // User hit cancel, do nothing
+      console.log("Save cancelled");
+    }
+  } else {
+    // Fallback for older browsers (Auto-download to default folder)
+    const blob = new Blob([fileData], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `Note_${new Date().toISOString().slice(0,10)}.html`;
+    a.download = `${title}.pico`;
     a.click();
     URL.revokeObjectURL(url);
+  }
 }
 
-// Upload .html file
 function uploadNote(input) {
-    const file = input.files[0];
-    if (!file) return;
-    
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        // Create new note with file content
-        currentNoteId = Date.now();
-        const content = e.target.result;
-        
-        savedNotes.push({ id: currentNoteId, content: content });
-        editor.innerHTML = content;
-        
-        saveCurrentNote();
-        renderNotesList();
-    };
-    reader.readAsText(file);
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      currentNoteId = Date.now();
+      editor.innerHTML = data.content;
+      titleInput.value = data.title;
+      savedNotes.push({
+        id: currentNoteId,
+        title: data.title,
+        content: data.content,
+      });
+      saveCurrentNote();
+      renderNotesList();
+    } catch (err) {
+      alert("Error opening file.");
+    }
+  };
+  reader.readAsText(file);
+  input.value = "";
 }
 
-// Initialize
+// Init
 if (savedNotes.length > 0) {
-    loadNote(savedNotes[0].id);
+  loadNote(savedNotes[0].id);
 } else {
-    // Create first blank note if empty
-    document.getElementById('new-note-btn').click();
+  document.getElementById("new-note-btn").click();
 }
